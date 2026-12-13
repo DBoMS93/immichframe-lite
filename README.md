@@ -42,6 +42,10 @@ The project is provided as-is, without warranty. The license applies only to ori
 
 5. Open `http://SERVER_IP:8090` on the tablet using any browser compatible with your device and the features you enable. For Android 4.4 tablets, Fully Kiosk Browser v1.44 is recommended.
 
+## Demo
+
+View the [ImmichFrame Lite visual demo](https://dboms93.github.io/immichframe-lite/). It uses sample NASA imagery and sample weather/music details; it does not connect to an Immich server or stream audio. Enable GitHub Pages for the repository from the `main` branch and `/docs` folder to publish the page. Image sources and credits are listed in [`docs/IMAGE-CREDITS.md`](docs/IMAGE-CREDITS.md).
+
 ## Configuration
 
 For the published image, all settings are in the `environment` section of `compose.yaml`. Recreate the container after changing settings with `docker compose up -d`.

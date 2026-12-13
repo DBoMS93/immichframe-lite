@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101820">
+  <meta name="description" content="A visual preview of ImmichFrame Lite, a lightweight digital photo frame for Immich libraries.">
+  <title>ImmichFrame Lite — Demo</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { width:100%; height:100%; margin:0; overflow:hidden; background:#080b0f; color:#fff; font-family:Arial,Helvetica,sans-serif; }
+    #stage { position:fixed; inset:0; background:#080b0f; }
+    .photo { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity 1.4s ease-in-out; }
+    .photo.active { opacity:1; }
+    #shade { position:absolute; inset:0; pointer-events:none; background:linear-gradient(180deg,rgba(0,0,0,.33),transparent 25%,transparent 65%,rgba(0,0,0,.34)); }
+    #brand { position:absolute; top:24px; left:28px; text-shadow:0 2px 6px #000; }
+    #brand-name { font-size:20px; font-weight:bold; letter-spacing:.02em; }
+    #demo-label { margin-top:5px; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:#e4edf4; }
+    #player { position:absolute; top:0; right:0; width:345px; max-width:48vw; padding:13px 15px 12px; background:rgba(9,14,20,.68); border-radius:0 0 0 18px; box-shadow:0 5px 22px rgba(0,0,0,.2); text-shadow:0 1px 3px #000; }
+    #player-row { display:flex; align-items:center; gap:12px; }
+    #cover { width:62px; height:62px; flex:none; border-radius:4px; background:linear-gradient(145deg,#172e3e,#397b73 58%,#e0ad4a); display:flex; align-items:center; justify-content:center; font-size:28px; }
+    #track { min-width:0; flex:1; }
+    #song { font-size:17px; font-weight:bold; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    #artist { margin-top:4px; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    #album { margin-top:3px; font-size:12px; color:#d5dde3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    #music-controls { display:flex; justify-content:flex-end; gap:7px; margin-top:9px; }
+    #music-controls button { width:36px; height:32px; border:1px solid rgba(255,255,255,.55); border-radius:5px; background:rgba(0,0,0,.35); color:#fff; font-size:15px; }
+    #music-note { margin-top:6px; text-align:right; color:#d4dde3; font-size:11px; }
+    #info { position:absolute; left:0; bottom:0; display:flex; align-items:flex-end; gap:28px; max-width:52vw; padding:0 26px 20px; text-shadow:-1px -1px 2px #000,1px 1px 3px #000,0 2px 8px #000; }
+    #clock-weekday, #clock-date { font-size:17px; line-height:1.2; }
+    #clock-time { font-size:clamp(54px,8vw,90px); line-height:1; font-weight:bold; white-space:nowrap; }
+    #colon { animation:blink 1s steps(2,start) infinite; }
+    @keyframes blink { to { visibility:hidden; } }
+    #weather { padding-bottom:8px; font-size:clamp(24px,3vw,34px); font-weight:bold; white-space:nowrap; }
+    #weather small { display:block; font-size:11px; font-weight:normal; letter-spacing:.08em; }
+    #photo-info { position:absolute; right:0; bottom:0; max-width:42vw; padding:0 26px 22px; text-align:right; text-shadow:-1px -1px 2px #000,1px 1px 3px #000,0 2px 8px #000; }
+    #photo-title { font-size:21px; line-height:1.2; font-weight:bold; }
+    #photo-meta { margin-top:6px; font-size:14px; line-height:1.35; }
+    #credit { margin-top:5px; font-size:11px; }
+    #credit a { color:#fff; }
+    #controls { position:absolute; left:50%; bottom:22px; transform:translateX(-50%); display:flex; gap:8px; padding:7px; border-radius:999px; background:rgba(9,14,20,.66); box-shadow:0 3px 14px rgba(0,0,0,.25); }
+    #controls button { min-width:42px; height:38px; border:1px solid rgba(255,255,255,.45); border-radius:999px; background:rgba(255,255,255,.12); color:#fff; font-size:17px; cursor:pointer; }
+    #controls button:hover, #controls button:focus { background:rgba(255,255,255,.28); outline:2px solid rgba(255,255,255,.6); }
+    #notice { position:absolute; left:28px; top:91px; max-width:310px; padding:8px 11px; border-radius:7px; background:rgba(9,14,20,.52); font-size:12px; line-height:1.4; color:#edf2f5; }
+    #counter { position:absolute; right:25px; top:22px; font-size:12px; text-shadow:0 2px 5px #000; }
+    @media (max-width:700px) {
+      #brand { top:15px; left:15px; }
+      #brand-name { font-size:16px; }
+      #demo-label { font-size:10px; }
+      #notice { left:15px; top:76px; max-width:42vw; font-size:10px; }
+      #player { width:245px; max-width:55vw; padding:9px 10px; border-radius:0 0 0 12px; }
+      #cover { width:44px; height:44px; font-size:20px; }
+      #song { font-size:13px; }
+      #artist { font-size:11px; }
+      #album, #music-note { font-size:9px; }
+      #music-controls { margin-top:5px; }
+      #music-controls button { width:29px; height:27px; font-size:12px; }
+      #info { gap:12px; max-width:58vw; padding:0 12px 13px; }
+      #clock-weekday, #clock-date { font-size:12px; }
+      #clock-time { font-size:clamp(40px,11vw,62px); }
+      #weather { padding-bottom:4px; font-size:19px; }
+      #weather small { font-size:8px; }
+      #photo-info { max-width:42vw; padding:0 12px 14px; }
+      #photo-title { font-size:14px; }
+      #photo-meta { margin-top:3px; font-size:10px; }
+      #credit { font-size:9px; }
+      #controls { bottom:93px; }
+      #controls button { min-width:36px; height:34px; }
+      #counter { right:12px; top:12px; font-size:10px; }
+    }
+    @media (prefers-reduced-motion:reduce) { .photo { transition:none; } #colon { animation:none; } }
+  </style>
+</head>
+<body>
+  <main id="stage" aria-label="ImmichFrame Lite visual demo">
+    <img id="photo-a" class="photo active" src="https://images-assets.nasa.gov/image/PIA18033/PIA18033~large.jpg" alt="Blue Marble view of Earth from the Suomi NPP satellite">
+    <img id="photo-b" class="photo" src="" alt="">
+    <div id="shade"></div>
+    <header id="brand">
+      <div id="brand-name">ImmichFrame Lite</div>
+      <div id="demo-label">Interactive visual demo</div>
+    </header>
+      <div id="notice">Preview only: sample NASA imagery and sample weather/music details. No Immich server, account, or audio stream is connected. NASA does not endorse this project.</div>
+    <div id="counter" aria-live="polite"></div>
+    <section id="player" aria-label="Music player preview">
+      <div id="player-row">
+        <div id="cover" aria-hidden="true">♫</div>
+        <div id="track">
+          <div id="song">Evening Light</div>
+          <div id="artist">Sample Artist</div>
+          <div id="album">Demo Album</div>
+        </div>
+      </div>
+      <div id="music-controls" aria-label="Visual-only music controls">
+        <button type="button" disabled aria-label="Previous track">&#9664;&#9664;</button>
+        <button type="button" disabled aria-label="Play">&#9654;</button>
+        <button type="button" disabled aria-label="Next track">&#9654;&#9654;</button>
+      </div>
+      <div id="music-note">Player appearance only · no audio</div>
+    </section>
+    <section id="info" aria-label="Clock and sample weather">
+      <div id="clock">
+        <div id="clock-weekday"></div>
+        <div id="clock-date"></div>
+        <div id="clock-time"><span id="hour"></span><span id="colon">:</span><span id="minute"></span></div>
+      </div>
+      <div id="weather">☀ 21°<small>SAMPLE WEATHER</small></div>
+    </section>
+    <section id="photo-info" aria-label="Current sample photo information">
+      <div id="photo-title"></div>
+      <div id="photo-meta"></div>
+      <div id="credit"></div>
+    </section>
+    <nav id="controls" aria-label="Slideshow controls">
+      <button id="previous" type="button" title="Previous photo" aria-label="Previous photo">&#9664;&#9664;</button>
+      <button id="toggle" type="button" title="Pause slideshow" aria-label="Pause slideshow">&#10074;&#10074;</button>
+      <button id="next" type="button" title="Next photo" aria-label="Next photo">&#9654;&#9654;</button>
+    </nav>
+  </main>
+  <script>
+    (function () {
+      var photos = [
+        { src:'https://images-assets.nasa.gov/image/PIA18033/PIA18033~large.jpg', title:'Earth by Suomi NPP', detail:'Earth · Sample album', credit:'NASA', href:'https://science.nasa.gov/resource/earth-by-suomi-npp/' },
+        { src:'https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia26/pia26812/PIA26812.png?fit=clip&h=968&w=1288', title:'Perseverance Navcam', detail:'Mars · Sample album', credit:'NASA/JPL-Caltech', href:'https://science.nasa.gov/photojournal/perseverance-navcam-image-marks-record-drive/' },
+        { src:'https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia26/pia26835/PIA26835.png?fit=clip&h=1536&w=1536', title:'Singing Canyon', detail:'Mars · Sample album', credit:'NASA/JPL-Caltech/ASU/MSSS/L. Mehall', href:'https://science.nasa.gov/photojournal/nasas-perseverance-views-layered-slopes-of-singing-canyon/' },
+        { src:'https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia26/pia26815/PIA26815.jpg?fit=clip&h=1536&w=1536', title:'Turquoise Bay', detail:'Mars · Sample album', credit:'NASA/JPL-Caltech/MSSS', href:'https://science.nasa.gov/photojournal/perseverances-view-of-turquoise-bay/' }
+      ];
+      var first = document.getElementById('photo-a'), second = document.getElementById('photo-b');
+      var front = first, back = second, index = 0, paused = false, timer = null;
+      var title = document.getElementById('photo-title'), meta = document.getElementById('photo-meta');
+      var credit = document.getElementById('credit'), counter = document.getElementById('counter');
+      function showDetails() {
+        var photo = photos[index];
+        title.textContent = photo.title;
+        meta.textContent = photo.detail;
+        credit.innerHTML = 'Photo: <a href="' + photo.href + '" target="_blank" rel="noopener">' + photo.credit + ' · source and credit</a>';
+        front.alt = photo.title + ' — sample NASA image';
+        counter.textContent = (index + 1) + ' / ' + photos.length;
+      }
+      function goTo(nextIndex) {
+        if (timer !== null) window.clearTimeout(timer);
+        timer = null;
+        var targetIndex = (nextIndex + photos.length) % photos.length;
+        var photo = photos[targetIndex];
+        back.onload = function () {
+          index = targetIndex;
+          back.className = 'photo active';
+          front.className = 'photo';
+          var oldFront = front; front = back; back = oldFront;
+          showDetails();
+          schedule();
+        };
+        back.onerror = function () {
+          index = targetIndex;
+          title.textContent = 'Sample image unavailable';
+          meta.textContent = 'The NASA image could not be loaded.';
+          credit.textContent = '';
+          counter.textContent = (index + 1) + ' / ' + photos.length;
+          schedule();
+        };
+        back.src = photo.src;
+      }
+      function nextPhoto() { goTo(index + 1); }
+      function previousPhoto() { goTo(index - 1); }
+      function schedule() {
+        if (timer !== null) window.clearTimeout(timer);
+        if (!paused) timer = window.setTimeout(function () { timer = null; nextPhoto(); }, 9000);
+      }
+      function updateClock() {
+        var now = new Date(), h = now.getHours(), m = now.getMinutes();
+        document.getElementById('hour').textContent = (h < 10 ? '0' : '') + h;
+        document.getElementById('minute').textContent = (m < 10 ? '0' : '') + m;
+        document.getElementById('clock-weekday').textContent = now.toLocaleDateString(undefined, { weekday:'long' });
+        document.getElementById('clock-date').textContent = now.toLocaleDateString(undefined, { year:'numeric', month:'long', day:'numeric' });
+      }
+      document.getElementById('next').onclick = function () { nextPhoto(); };
+      document.getElementById('previous').onclick = function () { previousPhoto(); };
+      document.getElementById('toggle').onclick = function () {
+        paused = !paused;
+        this.innerHTML = paused ? '&#9654;' : '&#10074;&#10074;';
+        this.title = paused ? 'Play slideshow' : 'Pause slideshow';
+        this.setAttribute('aria-label', this.title);
+        schedule();
+      };
+      showDetails(); updateClock(); window.setInterval(updateClock, 1000); schedule();
+    }());
+  </script>
+</body>
+</html>
