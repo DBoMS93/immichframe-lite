@@ -12,6 +12,10 @@ This repository is source-available under the [ImmichFrame Lite Personal Use Lic
 
 The project is provided as-is, without warranty. The license applies only to original project materials; third-party software and services retain their own licenses and terms.
 
+## AI disclosure
+
+AI tools assisted with development and documentation. `DBoMS93` maintains the project and publishes its official releases.
+
 ## Features
 
 - Random image slideshow from Immich, with a crossfade between photos
