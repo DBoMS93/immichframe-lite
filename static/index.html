@@ -1,0 +1,381 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>Immich Lite Frame</title>
+  <style>
+    html, body { width:100%; height:100%; margin:0; background:#000; color:#fff; overflow:hidden; font-family:Arial,sans-serif; }
+    .photo-layer { position:absolute; width:auto; height:auto; left:50%; top:0; -webkit-transform:translateX(-50%); transform:translateX(-50%); opacity:1; background:#000; -webkit-transition:opacity 1.5s linear; transition:opacity 1.5s linear; }
+    #status { position:absolute; z-index:2; left:0; right:0; bottom:0; padding:14px; text-align:center; background:rgba(0,0,0,.65); font-size:18px; }
+    #caption, #info-panel { position:absolute; z-index:1; bottom:0; box-sizing:border-box; padding:12px 14px; color:#fff; background:transparent; text-shadow:-1px -1px 1px #000, 0 -1px 1px #000, 1px -1px 1px #000, -1px 0 1px #000, 1px 0 1px #000, -1px 1px 1px #000, 0 1px 1px #000, 1px 1px 1px #000, 0 2px 3px #000; }
+    #caption { right:0; width:auto; max-width:44%; text-align:right; font-size:28px; font-weight:bold; line-height:1.35; }
+    #info-panel { left:0; width:auto; max-width:55%; text-align:left; white-space:nowrap; }
+    #clock, #weather { position:static; display:inline-block; vertical-align:middle; padding:0; background:transparent; }
+    #clock { width:195px; text-align:left; }
+    #clock-weekday, #clock-date { display:block; font-size:22px; font-weight:normal; line-height:1.2; }
+    #clock-time { display:block; font-size:78px; font-weight:bold; line-height:1.05; }
+    #weather { max-width:48%; font-size:42px; font-weight:bold; }
+    #weather-icon { width:90px; height:90px; vertical-align:middle; }
+    #music-player { position:absolute; z-index:4; top:0; right:0; width:340px; max-width:42%; box-sizing:border-box; padding:10px 12px; text-align:right; color:#fff; background:rgba(0,0,0,.62); text-shadow:0 1px 3px #000; overflow:hidden; }
+    #music-cover { float:left; width:72px; height:72px; margin-right:10px; background:rgba(255,255,255,.12); }
+    #music-content { margin-left:82px; }
+    #music-title { font-size:24px; font-weight:bold; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    #music-details { margin-top:2px; font-size:19px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    #music-controls { margin-top:7px; }
+    #music-controls button { min-width:48px; min-height:44px; margin-left:5px; border:1px solid rgba(255,255,255,.55); border-radius:5px; color:#fff; background:rgba(0,0,0,.55); font-size:22px; }
+    #music-message { margin-top:5px; font-size:14px; }
+  </style>
+</head>
+<body>
+  <img id="photo" class="photo-layer" src="" alt="">
+  <img id="photo-next" class="photo-layer" src="" alt="" style="opacity:0">
+  <div id="status">Connecting…</div>
+  <div id="caption" style="display:none"></div>
+  <div id="info-panel">
+    <div id="clock"><span id="clock-weekday"></span><span id="clock-date"></span><span id="clock-time"><span id="clock-hour"></span><span id="clock-colon">:</span><span id="clock-minute"></span></span></div>
+    <div id="weather" style="display:none"></div>
+  </div>
+  <div id="music-player" style="display:none">
+    <img id="music-cover" src="" alt="" style="display:none">
+    <div id="music-content">
+      <div id="music-title"></div>
+      <div id="music-details"></div>
+      <div id="music-controls">
+        <button id="music-prev" type="button" title="Previous" aria-label="Previous">&#9664;&#9664;</button>
+        <button id="music-toggle" type="button" title="Play" aria-label="Play">&#9654;</button>
+        <button id="music-next" type="button" title="Next" aria-label="Next">&#9654;&#9654;</button>
+      </div>
+      <div id="music-message"></div>
+    </div>
+  </div>
+  <audio id="music-audio" preload="none"></audio>
+  <script type="text/javascript">
+    (function () {
+      var items = [], position = 0, seconds = 30, slideTimer = null, img = document.getElementById('photo');
+      var nextImg = document.getElementById('photo-next'), activeImg = img;
+      var status = document.getElementById('status'), caption = document.getElementById('caption');
+      var clockWeekday = document.getElementById('clock-weekday'), clockDate = document.getElementById('clock-date');
+      var weather = document.getElementById('weather');
+      var clockHour = document.getElementById('clock-hour'), clockMinute = document.getElementById('clock-minute');
+      var colonVisible = true;
+      var musicPlayer = document.getElementById('music-player'), musicAudio = document.getElementById('music-audio');
+      var musicSongs = [], musicIndex = -1, musicCurrentId = '', musicToggle = document.getElementById('music-toggle');
+      var musicTitle = document.getElementById('music-title'), musicDetails = document.getElementById('music-details');
+      var musicMessage = document.getElementById('music-message'), musicCover = document.getElementById('music-cover');
+      var musicDuration = 0, musicElapsed = 0, musicLastTick = 0, musicAdvanceStarted = false;
+      var musicPlaybackWanted = false;
+      var displayLanguage = 'en';
+      var translations = {
+        en: {
+          previous:'Previous', play:'Play', pause:'Pause', next:'Next', connecting:'Connecting…',
+          navidromeUnavailable:'Navidrome is unreachable', noSongs:'No tracks found',
+          invalidNavidromeResponse:'Invalid Navidrome response', unknownTitle:'Unknown title', unknownArtist:'Unknown artist',
+          loadingAudio:'Loading audio…', playRejected:'Playback was rejected: ', browserError:'browser error',
+          unableStart:'Could not start playback: ', tapResume:'Tap Play to resume audio', unableResume:'Could not resume audio',
+          resumeRejected:'Resume was rejected: ', waitingStream:'Waiting for stream…',
+          browserCannotDecode:'The browser cannot decode audio (error 3)', unsupportedAudio:'Audio format not supported by the browser (error 4)',
+          networkPlaybackError:'Network error during playback (error 2)', playbackError:'Track playback error',
+          noPhotos:'No photos found. Retrying in one minute.', connectionError:'Connection error ({status}). Retrying in one minute.',
+          photoUnavailable:'Photo unavailable', album:'Album: '
+        },
+        it: {
+          previous:'Precedente', play:'Riproduci', pause:'Pausa', next:'Successivo', connecting:'Connessione…',
+          navidromeUnavailable:'Navidrome non raggiungibile', noSongs:'Nessun brano trovato',
+          invalidNavidromeResponse:'Risposta Navidrome non valida', unknownTitle:'Titolo sconosciuto', unknownArtist:'Artista sconosciuto',
+          loadingAudio:'Caricamento audio…', playRejected:'Avvio rifiutato: ', browserError:'errore browser',
+          unableStart:'Impossibile avviare: ', tapResume:'Tocca play per riprendere l’audio', unableResume:'Impossibile riprendere l’audio',
+          resumeRejected:'Ripresa rifiutata: ', waitingStream:'In attesa dello stream…',
+          browserCannotDecode:'Il browser non riesce a decodificare il formato audio (errore 3)', unsupportedAudio:'Formato audio non supportato dal browser (errore 4)',
+          networkPlaybackError:'Errore di rete durante la riproduzione (errore 2)', playbackError:'Errore nella riproduzione del brano',
+          noPhotos:'Nessuna foto trovata. Riprovo tra un minuto.', connectionError:'Errore di collegamento ({status}). Riprovo tra un minuto.',
+          photoUnavailable:'Foto non disponibile', album:'Album: '
+        }
+      };
+      function tr(key) { return (translations[displayLanguage] || translations.en)[key] || translations.en[key] || key; }
+      function applyLanguageLabels() {
+        var previousButton = document.getElementById('music-prev'), nextButton = document.getElementById('music-next');
+        previousButton.title = tr('previous'); previousButton.setAttribute('aria-label', tr('previous'));
+        nextButton.title = tr('next'); nextButton.setAttribute('aria-label', tr('next'));
+        if (status.innerHTML === 'Connecting…') status.innerHTML = tr('connecting');
+        if (musicAudio.paused) setMusicPausedUi(); else setMusicPlayingUi();
+      }
+      function scheduleSlide(callback, delay) {
+        if (slideTimer !== null) clearTimeout(slideTimer);
+        slideTimer = setTimeout(function () { slideTimer = null; callback(); }, delay);
+      }
+      function setText(element, value) {
+        if (typeof element.textContent !== 'undefined') element.textContent = value;
+        else element.innerText = value;
+      }
+      function loadMusicPlaylist() {
+        var xhr = new XMLHttpRequest();
+        xhr.open('GET', '/api/music/playlist', true);
+        xhr.onreadystatechange = function () {
+          if (xhr.readyState !== 4) return;
+          if (xhr.status !== 200) { setText(musicMessage, tr('navidromeUnavailable')); return; }
+          try {
+            var data = JSON.parse(xhr.responseText);
+            if (!data.enabled) return;
+            musicSongs = data.songs || [];
+            if (musicSongs.length) { musicPlayer.style.display = 'block'; musicIndex = 0; showMusicInfo(); }
+            else { musicPlayer.style.display = 'block'; setText(musicMessage, data.error || tr('noSongs')); }
+          } catch (e) { setText(musicMessage, tr('invalidNavidromeResponse')); }
+        };
+        xhr.send(null);
+      }
+      function showMusicInfo() {
+        if (musicIndex < 0 || !musicSongs.length) return;
+        var song = musicSongs[musicIndex];
+        setText(musicTitle, song.title || tr('unknownTitle'));
+        setText(musicDetails, (song.artist || tr('unknownArtist')) + (song.album ? ' · ' + song.album : ''));
+        setText(musicMessage, '');
+        if (song.coverArt) {
+          musicCover.style.display = 'block';
+          musicCover.onerror = function () { musicCover.style.display = 'none'; };
+          musicCover.src = '/music/cover/' + encodeURIComponent(song.coverArt);
+        } else {
+          musicCover.style.display = 'none';
+          musicCover.src = '';
+        }
+      }
+      function startMusicSong() {
+        if (!musicSongs.length) { loadMusicPlaylist(); return; }
+        var song = musicSongs[musicIndex];
+        showMusicInfo();
+        musicPlaybackWanted = true;
+        musicCurrentId = song.id;
+        musicDuration = parseInt(song.duration, 10) || 0;
+        musicElapsed = 0;
+        musicLastTick = (new Date()).getTime();
+        musicAdvanceStarted = true;
+        musicAudio.src = '/music/stream/' + encodeURIComponent(song.id);
+        setText(musicMessage, tr('loadingAudio'));
+        try {
+          musicAudio.load();
+          var playResult = musicAudio.play();
+          setMusicPlayingUi();
+          setTimeout(function () { if (!musicAudio.paused) setText(musicMessage, ''); }, 1200);
+          if (playResult && playResult.then) playResult.then(setMusicPlayingUi).catch(function (e) {
+            musicPlaybackWanted = false;
+            setMusicPausedUi(); setText(musicMessage, tr('playRejected') + (e.name || tr('browserError')));
+          });
+        } catch (e) { musicPlaybackWanted = false; setMusicPausedUi(); setText(musicMessage, tr('unableStart') + (e.name || tr('browserError'))); }
+      }
+      function setMusicPlayingUi() {
+        musicToggle.innerHTML = '&#10074;&#10074;'; musicToggle.title = tr('pause'); musicToggle.setAttribute('aria-label', tr('pause'));
+      }
+      function setMusicPausedUi() {
+        musicToggle.innerHTML = '&#9654;'; musicToggle.title = tr('play'); musicToggle.setAttribute('aria-label', tr('play'));
+      }
+      function reconcileMusicAfterResume() {
+        if (!musicPlaybackWanted) {
+          if (!musicAudio.paused) musicAudio.pause();
+          setMusicPausedUi();
+          return;
+        }
+        if (musicAudio.paused) {
+          try {
+            var resumeResult = musicAudio.play();
+            setMusicPlayingUi();
+            if (resumeResult && resumeResult.catch) resumeResult.catch(function () { setText(musicMessage, tr('tapResume')); });
+          } catch (e) { setText(musicMessage, tr('unableResume')); }
+        } else setMusicPlayingUi();
+      }
+      function monitorMusicEnd() {
+        var now = (new Date()).getTime();
+        if (musicAdvanceStarted && !musicAudio.paused && musicDuration > 0) {
+          musicElapsed += Math.max(0, now - musicLastTick) / 1000;
+          if (musicElapsed >= musicDuration) {
+            musicAdvanceStarted = false;
+            moveMusic(1);
+          }
+        }
+        musicLastTick = now;
+      }
+      function moveMusic(delta) {
+        if (!musicSongs.length) { loadMusicPlaylist(); return; }
+        musicIndex = (musicIndex + delta + musicSongs.length) % musicSongs.length;
+        startMusicSong();
+      }
+      document.getElementById('music-prev').onclick = function () { moveMusic(-1); };
+      document.getElementById('music-next').onclick = function () { moveMusic(1); };
+      musicToggle.onclick = function () {
+        if (musicAudio.paused) {
+          if (musicCurrentId && musicSongs[musicIndex] && musicSongs[musicIndex].id === musicCurrentId) {
+            try {
+              musicPlaybackWanted = true;
+              var resumeResult = musicAudio.play();
+              setMusicPlayingUi();
+              setText(musicMessage, '');
+              if (resumeResult && resumeResult.catch) resumeResult.catch(function (e) { musicPlaybackWanted = false; setMusicPausedUi(); setText(musicMessage, tr('resumeRejected') + (e.name || tr('browserError'))); });
+            } catch (e) { musicPlaybackWanted = false; setMusicPausedUi(); setText(musicMessage, tr('unableResume')); }
+          } else startMusicSong();
+        } else { musicPlaybackWanted = false; musicAudio.pause(); setMusicPausedUi(); setText(musicMessage, ''); }
+      };
+      musicAudio.onplay = function () {
+        if (!musicPlaybackWanted) { musicAudio.pause(); setMusicPausedUi(); }
+        else setMusicPlayingUi();
+      };
+      musicAudio.onplaying = function () {
+        if (!musicPlaybackWanted) { musicAudio.pause(); setMusicPausedUi(); }
+        else { setMusicPlayingUi(); setText(musicMessage, ''); }
+      };
+      musicAudio.onwaiting = function () { if (musicAudio.paused) setText(musicMessage, tr('waitingStream')); };
+      musicAudio.onpause = function () { if (!musicPlaybackWanted) setMusicPausedUi(); };
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) reconcileMusicAfterResume(); }, false);
+      window.onfocus = reconcileMusicAfterResume;
+      window.onpageshow = reconcileMusicAfterResume;
+      musicAudio.onended = function () { moveMusic(1); };
+      musicAudio.onerror = function () {
+        musicPlaybackWanted = false;
+        setMusicPausedUi();
+        var failedSongId = musicCurrentId, xhr = new XMLHttpRequest();
+        var mediaCode = musicAudio.error ? musicAudio.error.code : 0;
+        xhr.open('GET', '/api/music/error/' + encodeURIComponent(failedSongId), true);
+        xhr.onreadystatechange = function () {
+          if (xhr.readyState !== 4 || failedSongId !== musicCurrentId) return;
+          var serverMessage = '';
+          try { serverMessage = JSON.parse(xhr.responseText).error || ''; } catch (e) {}
+          if (serverMessage.indexOf('The browser cannot') === 0 || serverMessage.indexOf('Il browser non riesce') === 0) {
+            if (mediaCode === 3) serverMessage = tr('browserCannotDecode');
+            else if (mediaCode === 4) serverMessage = tr('unsupportedAudio');
+            else if (mediaCode === 2) serverMessage = tr('networkPlaybackError');
+          }
+          setText(musicMessage, serverMessage || tr('playbackError'));
+        };
+        xhr.send(null);
+      };
+      function refreshStatus() {
+        var xhr = new XMLHttpRequest();
+        xhr.open('GET', '/api/status', true);
+        xhr.onreadystatechange = function () {
+          if (xhr.readyState !== 4 || xhr.status !== 200) return;
+          try {
+            var data = JSON.parse(xhr.responseText);
+            clockWeekday.innerHTML = data.weekday || '';
+            clockDate.innerHTML = data.date || '';
+            var timeParts = (data.time || '').split(':');
+            if (timeParts.length === 2) { clockHour.innerHTML = timeParts[0]; clockMinute.innerHTML = timeParts[1]; }
+            if (data.weather) {
+              weather.innerHTML = (data.weatherIcon ? '<img id="weather-icon" src="/weather-icon/' + encodeURIComponent(data.weatherIcon) + '" alt=""> ' : '') + data.weather;
+              weather.style.display = 'inline-block';
+            }
+            else { weather.style.display = 'none'; }
+          } catch (e) {}
+        };
+        xhr.send(null);
+      }
+      function blinkClockColon() {
+        var colon = document.getElementById('clock-colon');
+        colonVisible = !colonVisible;
+        colon.style.visibility = colonVisible ? 'visible' : 'hidden';
+      }
+      function loadList() {
+        if (slideTimer !== null) { clearTimeout(slideTimer); slideTimer = null; }
+        var xhr = new XMLHttpRequest();
+        xhr.open('GET', '/api/photos', true);
+        xhr.onreadystatechange = function () {
+          if (xhr.readyState !== 4) return;
+          if (xhr.status === 200) {
+            try { items = JSON.parse(xhr.responseText).items || []; } catch (e) { items = []; }
+            position = 0;
+            if (items.length) { status.style.display = 'none'; showNext(); }
+            else { status.innerHTML = tr('noPhotos'); scheduleSlide(loadList, 60000); }
+          } else {
+            status.innerHTML = tr('connectionError').replace('{status}', xhr.status);
+            scheduleSlide(loadList, 60000);
+          }
+        };
+        xhr.send(null);
+      }
+      function showNext() {
+        if (!items.length) { loadList(); return; }
+        var item = items[position];
+        var targetImg = activeImg === img ? nextImg : img;
+        targetImg.style.opacity = '0';
+        targetImg.style.visibility = 'hidden';
+        targetImg.onload = function () {
+          status.style.display = 'none';
+          fitImage();
+          targetImg.style.visibility = 'visible';
+          setTimeout(function () {
+            targetImg.style.opacity = '1';
+            activeImg.style.opacity = '0';
+            activeImg = targetImg;
+            setTimeout(function () { updateCaption(item); }, 1550);
+          }, 40);
+        };
+        targetImg.onerror = function () { status.innerHTML = tr('photoUnavailable'); status.style.display = 'block'; };
+        targetImg.src = '/photo/' + encodeURIComponent(item.id);
+        position = (position + 1) % items.length;
+        if (position === 0) scheduleSlide(loadList, seconds * 1000);
+        else scheduleSlide(showNext, seconds * 1000);
+      }
+      function updateCaption(item) {
+        var lines = [];
+        if (item.date) lines.push(item.date);
+        if (item.place) lines.push(item.place);
+        caption.innerHTML = lines.join('<br>');
+        caption.style.display = lines.length ? 'block' : 'none';
+        fitImage();
+        var xhr = new XMLHttpRequest();
+        xhr.open('GET', '/api/photo-info/' + encodeURIComponent(item.id), true);
+        xhr.onreadystatechange = function () {
+          if (xhr.readyState !== 4 || xhr.status !== 200) return;
+          try {
+            var albums = JSON.parse(xhr.responseText).albums || [];
+            if (albums.length && item.id === currentId) {
+              var current = [];
+              if (item.date) current.push(item.date);
+              if (item.place) current.push(item.place);
+              current.push(tr('album') + albums.join(', '));
+              caption.innerHTML = current.join('<br>');
+              caption.style.display = 'block';
+              fitImage();
+            }
+          } catch (e) {}
+        };
+        currentId = item.id;
+        xhr.send(null);
+      }
+      function fitImage() {
+        fitOneImage(img);
+        fitOneImage(nextImg);
+      }
+      function fitOneImage(photo) {
+        if (!photo.naturalWidth || !photo.naturalHeight) return;
+        var viewportWidth = document.documentElement.clientWidth || window.innerWidth;
+        var viewportHeight = document.documentElement.clientHeight || window.innerHeight;
+        var availableHeight = Math.max(1, viewportHeight);
+        var scale = Math.min(viewportWidth / photo.naturalWidth, availableHeight / photo.naturalHeight);
+        photo.style.width = Math.round(photo.naturalWidth * scale) + 'px';
+        photo.style.height = Math.round(photo.naturalHeight * scale) + 'px';
+        photo.style.left = Math.round(viewportWidth / 2) + 'px';
+        photo.style.top = Math.round((availableHeight - photo.offsetHeight) / 2) + 'px';
+      }
+      window.onresize = fitImage;
+      var currentId = '';
+      var cfg = new XMLHttpRequest();
+      cfg.open('GET', '/api/config', true);
+      cfg.onreadystatechange = function () {
+        if (cfg.readyState === 4 && cfg.status === 200) {
+          try {
+            var configData = JSON.parse(cfg.responseText);
+            seconds = parseInt(configData.slideSeconds, 10) || 30;
+            displayLanguage = configData.displayLanguage === 'it' ? 'it' : 'en';
+            applyLanguageLabels();
+          } catch (e) {}
+        }
+      };
+      cfg.send(null);
+      loadMusicPlaylist();
+      refreshStatus();
+      setInterval(refreshStatus, 60000);
+      setInterval(blinkClockColon, 500);
+      setInterval(monitorMusicEnd, 1000);
+      loadList();
+    }());
+  </script>
+</body>
+</html>

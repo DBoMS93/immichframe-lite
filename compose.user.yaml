@@ -1,0 +1,23 @@
+services:
+  immichframe-lite:
+    image: ghcr.io/dboms93/immichframe-lite:latest
+    pull_policy: always
+    container_name: immichframe-lite
+    restart: unless-stopped
+    ports:
+      - "8090:8080"
+    environment:
+      IMMICH_URL: "http://YOUR_IMMICH_SERVER:2283"
+      IMMICH_API_KEY: "PASTE_YOUR_READ_ONLY_API_KEY_HERE"
+      SLIDE_SECONDS: "30"
+      TZ: "Europe/Rome"
+      DISPLAY_LANGUAGE: "en"
+      ENABLE_MUSIC: "false"
+      WEATHER_API_KEY: ""
+      WEATHER_LAT: ""
+      WEATHER_LON: ""
+      INCLUDE_ALBUM_IDS: ""
+      EXCLUDE_ALBUM_IDS: ""
+      NAVIDROME_URL: "http://YOUR_NAVIDROME_SERVER:4533"
+      NAVIDROME_USER: ""
+      NAVIDROME_PASSWORD: ""

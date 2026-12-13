@@ -1,0 +1,12 @@
+services:
+  immichframe-lite:
+    build: .
+    container_name: immichframe-lite
+    restart: unless-stopped
+    ports:
+      - "8090:8080"
+    env_file:
+      - .env
+    environment:
+      - TZ=${TZ:-Europe/Rome}
+      - ENABLE_MUSIC=${ENABLE_MUSIC:-true}  # true: show the player; false: hide it

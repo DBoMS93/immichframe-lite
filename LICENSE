@@ -1,0 +1,63 @@
+ImmichFrame Lite Personal Use License
+
+Copyright (c) 2026 DBoMS93
+
+1. Definitions
+
+"Software" means the original source code and other materials in this
+repository that are owned by the copyright holder named above.
+
+2. Permission for personal use and configuration
+
+The copyright holder grants you a non-exclusive, non-transferable, revocable
+permission to download, reproduce, install, run, and configure the Software
+for your own digital photo frame. You may personalize documented options,
+including slideshow transitions, clock and weather display, album filters,
+and the optional music player, using `.env`, Docker Compose, and other
+configuration files supplied with the Software. You may make and keep local
+changes to those configuration files as needed for your own installation.
+
+You may make copies only as reasonably necessary to install, back up, and run
+the Software for that permitted use. This permission does not transfer
+ownership of the Software.
+
+3. Restrictions
+
+Except for the limited permission in section 2, you may not, without prior
+written permission from the copyright holder:
+
+  a. modify, adapt, or create derivative works of the Software's application
+     source code (this restriction does not prohibit the local configuration
+     changes allowed in section 2);
+  b. distribute, publish, sublicense, sell, rent, or otherwise make copies of
+     the Software available to other people; or
+  c. use the Software for commercial purposes or for a purpose other than
+     operating your own personal digital photo frame.
+
+Official releases are releases published by DBoMS93 in the project's
+official GitHub repository. A fork or other copy is not an official release.
+This license does not grant permission to use the project's name, logos, or
+branding to imply that a fork or other copy is official.
+
+4. Third-party materials
+
+This license covers only materials in the repository owned by the copyright
+holder. Third-party software, services, and materials remain subject to their
+own licenses and terms.
+
+5. Disclaimer
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING
+FROM, OUT OF, OR IN CONNECTION WITH THE SOFTWARE OR ITS USE.
+
+6. Termination
+
+This permission terminates automatically if you breach these terms. Upon
+termination, you must stop using the Software and delete copies in your
+possession or control. Sections that by their nature should survive
+termination will continue to apply.
+
+For permissions beyond those granted here, contact the copyright holder.
