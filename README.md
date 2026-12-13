@@ -86,6 +86,10 @@ The Navidrome player is off unless `ENABLE_MUSIC=true` and all three `NAVIDROME_
 
 The repository's `docker-compose.yml` builds the image locally. Copy `.env.example` to `.env`, configure the required Immich values, then run `docker compose up -d --build`. This setup is intended for the maintainer; users can run the published image with `compose.user.yaml` without copying the application source files.
 
+## Support the project
+
+If you find ImmichFrame Lite useful, you can support its continued development on [Buy Me a Coffee](https://buymeacoffee.com/dboms93). Support is entirely optional.
+
 ## Publishing an official release
 
 Create and publish a GitHub Release with a version tag such as `v1.0.0`. The workflow in `.github/workflows/publish-container.yml` builds the image for `amd64` and `arm64`, then publishes both `latest` and the release tag to `ghcr.io/dboms93/immichframe-lite`. When the package is first created, change its visibility to **Public** in GitHub Packages so users can pull it without signing in.
